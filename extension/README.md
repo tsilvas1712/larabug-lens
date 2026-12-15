@@ -10,11 +10,10 @@ Clique no ícone na barra lateral, escolha um item e o detalhe abre no editor. O
 
 ## Instalação no Laravel
 
-A extensão depende do pacote PHP `thiago/larabug-lens`, que envia os eventos. O repositório dele é privado: é preciso ter acesso.
+A extensão depende do pacote PHP [`tsilvas1712/larabug-lens`](https://github.com/tsilvas1712/larabug-lens), que envia os eventos:
 
 ```bash
-composer config repositories.lens vcs git@github.com:tsilvas1712/larabug-lens.git
-composer require --dev thiago/larabug-lens:dev-main
+composer require --dev tsilvas1712/larabug-lens
 ```
 
 ```php
