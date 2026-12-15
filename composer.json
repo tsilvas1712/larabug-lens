@@ -1,0 +1,25 @@
+{
+    "name": "thiago/larabug-lens",
+    "description": "Envia dumps do Laravel para a extensão Larabug Lens no VS Code.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.0",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "LarabugLens\\": "php/src/"
+        },
+        "files": [
+            "php/src/helpers.php"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "LarabugLens\\LensServiceProvider"
+            ]
+        }
+    }
+}

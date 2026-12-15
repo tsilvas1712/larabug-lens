@@ -1,0 +1,121 @@
+{
+    "name": "larabug-lens",
+    "displayName": "Larabug Lens",
+    "description": "Veja dumps, queries, logs, requests, jobs e erros do Laravel direto no VS Code. Laravel debug panel inside VS Code.",
+    "version": "0.1.2",
+    "publisher": "tsilvas1712",
+    "engines": {
+        "vscode": "^1.80.0"
+    },
+    "categories": [
+        "Debuggers",
+        "Other"
+    ],
+    "main": "./extension.js",
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "contributes": {
+        "commands": [
+            {
+                "command": "larabugLens.open",
+                "title": "Larabug Lens: Abrir painel"
+            },
+            {
+                "command": "larabugLens.clear",
+                "title": "Larabug Lens: Limpar tudo",
+                "icon": "$(clear-all)"
+            },
+            {
+                "command": "larabugLens.show",
+                "title": "Larabug Lens: Mostrar detalhe"
+            },
+            {
+                "command": "larabugLens.copy",
+                "title": "Larabug Lens: Copiar",
+                "icon": "$(copy)"
+            },
+            {
+                "command": "larabugLens.openSource",
+                "title": "Larabug Lens: Abrir no código",
+                "icon": "$(go-to-file)"
+            }
+        ],
+        "configuration": {
+            "title": "Larabug Lens",
+            "properties": {
+                "larabugLens.port": {
+                    "type": "number",
+                    "default": 9292,
+                    "description": "Porta local em que a extensão escuta os dumps."
+                },
+                "larabugLens.maxDumps": {
+                    "type": "number",
+                    "default": 500,
+                    "description": "Quantidade máxima de dumps mantidos em memória."
+                },
+                "larabugLens.autoOpen": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Ao chegar um dump, abre o detalhe dele automaticamente (sem roubar o foco)."
+                }
+            }
+        },
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "larabugLens",
+                    "title": "Larabug Lens",
+                    "icon": "media/icon.svg"
+                }
+            ]
+        },
+        "views": {
+            "larabugLens": [
+                {
+                    "id": "larabugLens.items",
+                    "name": "Lens"
+                }
+            ]
+        },
+        "menus": {
+            "view/title": [
+                {
+                    "command": "larabugLens.clear",
+                    "when": "view == larabugLens.items",
+                    "group": "navigation"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "larabugLens.copy",
+                    "when": "view == larabugLens.items && viewItem =~ /item/",
+                    "group": "inline"
+                },
+                {
+                    "command": "larabugLens.openSource",
+                    "when": "view == larabugLens.items && viewItem == item-source",
+                    "group": "inline"
+                }
+            ]
+        }
+    },
+    "icon": "media/icon.png",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/tsilvas1712/larabug-lens.git"
+    },
+    "keywords": [
+        "laravel",
+        "debug",
+        "dump",
+        "queries",
+        "logs",
+        "php"
+    ],
+    "galleryBanner": {
+        "color": "#18181b",
+        "theme": "dark"
+    }
+}

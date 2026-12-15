@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-__NONCE__';">
+<style>
+    body { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); color: var(--vscode-foreground); padding: 0; margin: 0; }
+    header { position: sticky; top: 0; display: flex; gap: 8px; padding: 6px 10px; background: var(--vscode-editor-background); border-bottom: 1px solid var(--vscode-panel-border); z-index: 1; }
+    header input { flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; }
+    button { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: 0; padding: 3px 10px; cursor: pointer; }
+    .empty { padding: 20px; opacity: .6; }
+    .dump { border-bottom: 1px solid var(--vscode-panel-border); padding: 6px 10px; }
+    .meta { display: flex; gap: 10px; font-size: 11px; opacity: .75; margin-bottom: 4px; }
+    .meta a { color: var(--vscode-textLink-foreground); cursor: pointer; }
+    .project { font-weight: bold; }
+    details { margin-left: 14px; }
+    summary { cursor: pointer; }
+    .row { margin-left: 14px; }
+    .k { color: var(--vscode-symbolIcon-propertyForeground, #9cdcfe); }
+    .s { color: var(--vscode-debugTokenExpression-string, #ce9178); }
+    .n { color: var(--vscode-debugTokenExpression-number, #b5cea8); }
+    .b { color: var(--vscode-debugTokenExpression-boolean, #569cd6); }
+    .null { opacity: .6; font-style: italic; }
+    .cls { color: var(--vscode-symbolIcon-classForeground, #4ec9b0); }
+    body { font-family: var(--vscode-font-family); font-size: 12px; }
+    code, .mono, .row, summary { font-family: var(--vscode-editor-font-family); }
+    header { flex-direction: column; gap: 6px; }
+    .top { display: flex; gap: 6px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tab { background: transparent; color: var(--vscode-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 10px; padding: 1px 8px; opacity: .75; }
+    .tab.on { background: var(--vscode-button-background); color: var(--vscode-button-foreground); opacity: 1; }
+    .tab i { font-style: normal; opacity: .7; margin-left: 3px; }
+    .badge { border-radius: 3px; padding: 0 5px; font-size: 10px; font-weight: bold; text-transform: uppercase; color: #fff; background: #666; }
+    .t-query .badge { background: #3b82f6; } .t-log .badge { background: #6b7280; }
+    .t-request .badge { background: #8b5cf6; } .t-job .badge { background: #0d9488; }
+    .t-exception .badge { background: #dc2626; } .t-dump .badge { background: #d97706; }
+    .lv-error, .lv-critical, .lv-alert, .lv-emergency { background: #dc2626 !important; }
+    .lv-warning { background: #d97706 !important; } .lv-info { background: #2563eb !important; }
+    .ok { color: #22c55e; } .warn { color: #f59e0b; } .bad { color: #ef4444; }
+    .sql { white-space: pre-wrap; word-break: break-word; font-family: var(--vscode-editor-font-family); margin: 2px 0; }
+    .kw { color: var(--vscode-debugTokenExpression-boolean, #569cd6); font-weight: bold; }
+    .line { margin: 2px 0; word-break: break-word; }
+    .copy { background: transparent; color: var(--vscode-textLink-foreground); padding: 0 4px; }
+    .dim { opacity: .65; }
+
+    body { padding: 16px 20px; font-size: 13px; }
+    .dump { border: 0; padding: 0; }
+    .meta { font-size: 12px; margin-bottom: 12px; align-items: center; }
+    .sql { font-size: 13px; padding: 10px; background: var(--vscode-textCodeBlock-background); border-radius: 4px; }
+    .line { margin: 6px 0; }
+    .copy { border: 1px solid var(--vscode-panel-border); border-radius: 3px; }
+    #empty { opacity: .6; }
+</style>
+</head>
+<body>
+<div id="empty">Selecione um item na barra lateral do Lens.</div>
+<div id="view"></div>
+<script nonce="__NONCE__">
+const vscode = acquireVsCodeApi();
+const view = document.getElementById('view');
+function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function renderValue(v) {
+    if (v === null) return '<span class="null">null</span>';
+    if (typeof v === 'boolean') return `<span class="b">${v}</span>`;
+    if (typeof v === 'number') return `<span class="n">${v}</span>`;
+    if (typeof v === 'string') return `<span class="s">"${esc(v)}"</span>`;
+
+    if (v && v.__type === 'array' || v && v.__type === 'object') {
+        const items = v.items || {};
+        const keys = Object.keys(items);
+        const label = v.__type === 'array'
+            ? `array (${esc(v.__count)})`
+            : `<span class="cls">${esc(v.__class)}</span>`;
+        if (!keys.length) return label + ' {}';
+        const rows = keys.map((k) => `<div class="row"><span class="k">${esc(k)}</span>: ${renderValue(items[k])}</div>`).join('');
+        return `<details ${keys.length <= 12 ? 'open' : ''}><summary>${label}</summary>${rows}</details>`;
+    }
+    if (v && v.__type === 'resource') return `resource (${esc(v.__class)})`;
+    if (v && v.__type === 'max-depth') return '<span class="null">… profundidade máxima</span>';
+    return esc(JSON.stringify(v));
+}
+
+const SQL_KW = /\b(select|from|where|and|or|insert into|insert|update|delete|set|values|join|left|right|inner|outer|on|order by|group by|having|limit|offset|as|in|not|null|is|like|between|exists|union|distinct|count|desc|asc)\b/gi;
+function sql(t) { return esc(t).replace(SQL_KW, '<span class="kw">$1</span>'); }
+
+function ms(v) { return v == null ? '' : `${esc(v)} ms`; }
+
+function body(d) {
+    const m = d.meta || {};
+    switch (d.type) {
+        case 'query': {
+            const slow = m.time >= 100 ? 'bad' : m.time >= 20 ? 'warn' : 'dim';
+            return `<div class="sql">${sql(m.sql || '')}</div>` +
+                `<div class="line"><span class="${slow}">${ms(m.time)}</span> <span class="dim">${esc(m.connection || '')}</span> <button class="copy" data-copy="${esc(m.sql || '')}">copiar SQL</button></div>`;
+        }
+        case 'log':
+            return `<div class="line">${esc(m.message || '')}</div>` + (d.value ? renderValue(d.value) : '');
+        case 'request': {
+            const c = m.status >= 500 ? 'bad' : m.status >= 400 ? 'warn' : 'ok';
+            return `<div class="line"><b>${esc(m.method)}</b> ${esc(m.url)} <b class="${c}">${esc(m.status)}</b> <span class="dim">${ms(m.duration)}</span></div>` +
+                `<div class="line dim">${esc(m.route || '')} ${m.action ? '· ' + esc(m.action) : ''}</div>`;
+        }
+        case 'job': {
+            const c = m.status === 'failed' ? 'bad' : 'ok';
+            return `<div class="line"><b>${esc(m.name)}</b> <span class="${c}">${esc(m.status)}</span> <span class="dim">${esc(m.connection || '')}/${esc(m.queue || '')}</span></div>` +
+                (m.error ? `<div class="line bad">${esc(m.error)}</div>` : '');
+        }
+        case 'exception':
+            return `<div class="line"><b class="bad">${esc(m.class)}</b></div><div class="line">${esc(m.message || '')}</div>` + (d.value ? renderValue(d.value) : '');
+        default:
+            return renderValue(d.value);
+    }
+}
+
+
+function show(d) {
+    document.getElementById('empty').style.display = 'none';
+    const proj = (d.project || '').split('/').filter(Boolean).pop() || '?';
+    const rel = d.file && d.project && d.file.startsWith(d.project) ? d.file.slice(d.project.length + 1) : d.file;
+    const time = new Date(d.time * 1000).toLocaleString();
+    const lvl = d.type === 'log' && d.meta ? ' lv-' + esc(d.meta.level) : '';
+    const label = d.type === 'log' && d.meta ? d.meta.level : d.type;
+    view.className = 't-' + d.type;
+    view.innerHTML =
+        `<div class="meta"><span class="badge${lvl}">${esc(label)}</span><span class="project">${esc(proj)}</span><span>${esc(time)}</span>` +
+        (d.file ? `<a data-file="${esc(d.file)}" data-line="${esc(d.line || 1)}">${esc(rel)}:${esc(d.line || '')}</a>` : '') +
+        `</div><div class="dump">${body(d)}</div>`;
+}
+
+window.addEventListener('message', (e) => { if (e.data.type === 'show') show(e.data.item); });
+view.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) { vscode.postMessage({ type: 'copy', text: c.dataset.copy }); return; }
+    const a = e.target.closest('a[data-file]');
+    if (a) vscode.postMessage({ type: 'open', file: a.dataset.file, line: Number(a.dataset.line) });
+});
+vscode.postMessage({ type: 'ready' });
+</script>
+</body>
+</html>
